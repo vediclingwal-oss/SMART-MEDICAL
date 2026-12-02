@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Medical</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f2f6fa; color: #222; }
+  header { background: #1976d2; color: white; padding: 18px; text-align: center; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 28px; }
+  header p { margin: 6px 0 0; }
+  .box { max-width: 700px; margin: 20px auto; padding: 0 15px; }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; padding: 12px; font-size: 16px; border: 1px solid #999; border-radius: 5px; }
+  .search button { padding: 12px 18px; font-size: 16px; background: #1976d2; color: white; border: none; border-radius: 5px; cursor: pointer; }
+  #suggest { background: white; border: 1px solid #ccc; border-radius: 5px; margin-top: 4px; display: none; }
+  #suggest div { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #eee; }
+  #suggest div:last-child { border-bottom: none; }
+  #suggest div:hover { background: #e8f1fb; }
+  h2 { margin-top: 30px; }
+  .card { background: white; border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin: 10px 0; cursor: pointer; }
+  .card:hover { background: #e8f1fb; }
+  .card .name { font-weight: bold; }
+  .price { float: right; color: #2e7d32; font-weight: bold; }
+  .details { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #aaa; font-size: 15px; line-height: 1.7; }
+  .tests button { margin: 5px 5px 0 0; padding: 10px 14px; background: white; border: 1px solid #1976d2; color: #1976d2; border-radius: 20px; font-size: 15px; cursor: pointer; }
+  .tests button:hover { background: #1976d2; color: white; }
+  .note { font-size: 13px; color: #666; }
+  footer { text-align: center; padding: 15px; font-size: 13px; color: #666; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <!-- small logo: circle with medical cross and heartbeat line -->
+    <svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="22" cy="22" r="21" fill="white"/>
+      <rect x="18" y="8" width="8" height="28" rx="2" fill="#e53935"/>
+      <rect x="8" y="18" width="28" height="8" rx="2" fill="#e53935"/>
+      <polyline points="4,22 14,22 18,14 23,30 27,22 40,22" fill="none" stroke="#1976d2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <h1>Smart Medical</h1>
+  </div>
+  <p>Compare medical test prices in hospitals near you</p>
+</header>
+
+<div class="box">
+  <div class="search">
+    <input type="text" id="q" autocomplete="off" placeholder="Search a test (e.g. MRI, Vitamin D, Diabetes)">
+    <button onclick="doSearch()">Search</button>
+  </div>
+  <div id="suggest"></div>
+
+  <div id="results"></div>
+
+  <h2>Famous Tests</h2>
+  <div class="tests" id="famous"></div>
+  <p class="note">Note: prices, distances and phone numbers are sample data for our project.</p>
+</div>
+
+<footer>Smart Medical - Design Thinking Project</footer>
+
+<script>
+  // sample data (dummy)
+  var hospitals = [
+    { name: "Doon Hospital",        distance: "2.5 km", address: "Dehradun",                 phone: "0135-0000001", open: "24 hours" },
+    { name: "Max Super Speciality", distance: "5 km",   address: "Mussoorie Road, Dehradun", phone: "0135-0000002", open: "24 hours" },
+    { name: "Synergy Hospital",     distance: "3.8 km", address: "Rajpur Road, Dehradun",    phone: "0135-0000003", open: "8 AM - 9 PM" },
+    { name: "City Diagnostic Lab",  distance: "1.2 km", address: "Clock Tower, Dehradun",    phone: "0135-0000004", open: "7 AM - 8 PM" }
+  ];
+
+  // price for each hospital, same order as above
+  var tests = {
+    "Vitamin A":              [600, 750, 700, 500],
+    "Vitamin B12":            [700, 900, 850, 600],
+    "Vitamin C":              [500, 700, 650, 450],
+    "Vitamin D":              [900, 1200, 1100, 800],
+    "Vitamin K":              [800, 1100, 1000, 700],
+    "Diabetes (HbA1c)":       [400, 600, 550, 350],
+    "Sugar Test":             [80, 150, 120, 60],
+    "X-Ray (Bone Fracture)":  [400, 600, 500, 300],
+    "CT Scan":                [3000, 4500, 4000, 2800],
+    "MRI":                    [6000, 8500, 7500, 5500],
+    "Ultrasound":             [800, 1200, 1000, 700],
+    "ECG":                    [200, 350, 300, 150],
+    "Blood Test (CBC)":       [250, 400, 350, 200],
+    "Thyroid Test":           [450, 700, 600, 400],
+    "Lipid Profile (Cholesterol)": [500, 800, 700, 400],
+    "Liver Function Test":    [600, 900, 800, 500],
+    "Kidney Function Test":   [600, 900, 800, 500],
+    "Urine Test":             [100, 200, 150, 80],
+    "Dengue Test":            [500, 800, 700, 450],
+    "Malaria Test":           [250, 400, 350, 200],
+    "Typhoid Test":           [250, 400, 350, 200],
+    "Calcium Test":           [300, 500, 450, 250],
+    "Iron Test":              [400, 650, 550, 350]
+  };
+
+  var famousList = ["Vitamin A", "Vitamin D", "Vitamin K", "Diabetes (HbA1c)", "Sugar Test", "X-Ray (Bone Fracture)", "CT Scan", "MRI", "Blood Test (CBC)", "Thyroid Test"];
+
+  // extra names people may type for each test
+  var aliases = {
+    "Vitamin A": "vit a",
+    "Vitamin B12": "vit b12 b 12",
+    "Vitamin C": "vit c",
+    "Vitamin D": "vit d vitd",
+    "Vitamin K": "vit k",
+    "Diabetes (HbA1c)": "diabetes sugar hba1c",
+    "Sugar Test": "sugar glucose diabetes fasting",
+    "X-Ray (Bone Fracture)": "xray x ray bone fracture broken bone",
+    "CT Scan": "ct scan ctscan",
+    "MRI": "mri scan",
+    "Ultrasound": "sonography usg",
+    "ECG": "ecg heart",
+    "Blood Test (CBC)": "blood cbc hemoglobin",
+    "Thyroid Test": "thyroid tsh",
+    "Lipid Profile (Cholesterol)": "lipid cholesterol",
+    "Liver Function Test": "liver lft",
+    "Kidney Function Test": "kidney kft rft",
+    "Urine Test": "urine",
+    "Dengue Test": "dengue fever",
+    "Malaria Test": "malaria fever",
+    "Typhoid Test": "typhoid widal fever",
+    "Calcium Test": "calcium",
+    "Iron Test": "iron"
+  };
+
+  // remove spaces and symbols so "x ray" = "x-ray" = "xray"
+  function clean(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+  // find tests that match what the user typed
+  function matchTests(text) {
+    text = text.toLowerCase().trim();
+    var skip = ["test", "tests", "price", "prices", "of", "for", "the", "a"];
+    var words = text.split(" ").filter(function (w) { return w !== "" && skip.indexOf(w) === -1; });
+    var joined = clean(words.join(""));
+    var found = [];
+    if (words.length === 0) return found;
+    for (var name in tests) {
+      var all = clean(name + " " + aliases[name]);
+      var ok = words.every(function (w) { return all.indexOf(clean(w)) !== -1; });
+      if (ok || (joined !== "" && all.indexOf(joined) !== -1)) found.push(name);
+    }
+    return found;
+  }
+
+  // famous test buttons
+  var famous = document.getElementById("famous");
+  famousList.forEach(function (name) {
+    var b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = function () {
+      document.getElementById("q").value = name;
+      doSearch();
+      window.scrollTo(0, 0);
+    };
+    famous.appendChild(b);
+  });
+
+  var input = document.getElementById("q");
+  var suggest = document.getElementById("suggest");
+
+  // show suggestions while typing
+  input.addEventListener("input", function () {
+    var list = matchTests(input.value).slice(0, 6);
+    suggest.innerHTML = "";
+    if (list.length === 0) { suggest.style.display = "none"; return; }
+    list.forEach(function (name) {
+      var d = document.createElement("div");
+      d.textContent = name;
+      d.onclick = function () { input.value = name; doSearch(); };
+      suggest.appendChild(d);
+    });
+    suggest.style.display = "block";
+  });
+
+  // press Enter to search
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") doSearch();
+  });
+
+  function doSearch() {
+    var typed = input.value.trim();
+    var out = document.getElementById("results");
+    suggest.style.display = "none";
+    out.innerHTML = "";
+    if (typed === "") return;
+
+    var found = matchTests(typed);
+
+    if (found.length === 0) {
+      out.innerHTML = '<h2>No result for "' + typed.replace(/</g, "&lt;") + '"</h2>' +
+                      "<p>This test is not added yet. Try tests from the Famous Tests list below.</p>";
+      return;
+    }
+
+    found.forEach(function (name) {
+      out.innerHTML += "<h2>" + name + "</h2>";
+      // cheapest hospital first
+      var order = [0, 1, 2, 3].sort(function (a, b) { return tests[name][a] - tests[name][b]; });
+      order.forEach(function (i) {
+        var h = hospitals[i];
+        out.innerHTML +=
+          '<div class="card" onclick="toggle(this)">' +
+            '<span class="price">Rs. ' + tests[name][i] + '</span>' +
+            '<div class="name">' + h.name + '</div>' +
+            '<div class="details">' +
+              'Distance: ' + h.distance + '<br>' +
+              'Address: ' + h.address + '<br>' +
+              'Contact: ' + h.phone + '<br>' +
+              'Timing: ' + h.open +
+            '</div>' +
+          '</div>';
+      });
+    });
+  }
+
+  function toggle(card) {
+    var d = card.querySelector(".details");
+    d.style.display = (d.style.display === "block") ? "none" : "block";
+  }
+</script>
+
+</body>
+</html>
